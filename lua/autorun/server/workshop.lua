@@ -116,3 +116,8 @@ resource.AddWorkshop("1922420046")
 resource.AddWorkshop("1251088550")
 resource.AddWorkshop("105841291")
 
+resource.AddWorkshop("3843460769")
+resource.AddWorkshop("2534983470")
+resource.AddWorkshop("2222910384")
+resource.AddWorkshop("660180316")
+
