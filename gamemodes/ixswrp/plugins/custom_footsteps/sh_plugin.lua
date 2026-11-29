@@ -455,3 +455,5 @@ sound.Add({
     "footsteps_droid/droid_footsteps_wood2.wav",
 }
 })
+
+// ебал я в рот такую хуйню со звуками, sound.add это противно
