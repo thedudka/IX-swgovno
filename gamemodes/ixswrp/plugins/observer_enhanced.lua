@@ -32,6 +32,13 @@ if CLIENT then
 		end
 	})
 
+	ix.option.Add("observerShowExplosives", ix.type.bool, true, {
+		category = "observer",
+		hidden = function()
+			return !CAMI.PlayerHasAccess(LocalPlayer(), "Helix - Observer", nil)
+		end
+	})
+
 	surface.CreateFont("ixESPMainText", {
 		font = (ix.config.Get("genericFont")),
 		weight = 700,
@@ -145,6 +152,8 @@ if CLIENT then
 		[2] = Color(70, 131, 187),
 		[3] = Color(100, 255, 108),
 		[4] = Color(255, 219, 100),
+		[5] = Color(255, 100, 100),
+		[6] = Color(255, 183, 100),
 	}
 	function PLUGIN.esp:GetAdminESPInfo(info)
 		for k, v in ipairs(player.GetAll()) do
@@ -257,6 +266,32 @@ if CLIENT then
 						}
 					}
 				})
+			end
+		end
+
+		if ix.option.Get("observerShowExplosives", true) then
+			local explosiveEntities = {
+				{class = "ix_landmine_plant", name = "Мина"},
+				{class = "ix_detpack_charge", name = "Взрывпакет"},
+				{class = "ix_timebomb_charge", name = "Магнитная бомба"}
+			}
+
+			for _, explosiveInfo in ipairs(explosiveEntities) do
+				for _, entity in ipairs(ents.FindByClass(explosiveInfo.class)) do
+					table.insert(info, {
+						position = entity:GetPos(),
+						text = {
+							{
+								text = "Взрывчатка",
+								color = colors[5]
+							},
+							{
+								text = explosiveInfo.name,
+								color = colors[5]
+							}
+						}
+					})
+				end
 			end
 		end
 	end

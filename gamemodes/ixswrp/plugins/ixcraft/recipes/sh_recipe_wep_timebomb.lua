@@ -1,7 +1,7 @@
 RECIPE.name = "Магнитное взрывное устройство"
 RECIPE.category = "Взрывчатка"
 RECIPE.requirements = {
-	["metal_material"] = 2,
+	["metal_material"] = 1,
 	["explosive_material"] = 2,
 	["weapon_material"] = 2,
 }

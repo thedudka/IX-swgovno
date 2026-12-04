@@ -1,0 +1,12 @@
+RECIPE.name = "Глушитель сенсорных устройств"
+RECIPE.category = "Разное"
+RECIPE.requirements = {
+	["metal_material"] = 2,
+	["weapon_material"] = 1,
+}
+RECIPE.results = {
+	["defusekit"] = 1
+}
+RECIPE.station = "fabricator"
+RECIPE.description = nil
+RECIPE.model = nil

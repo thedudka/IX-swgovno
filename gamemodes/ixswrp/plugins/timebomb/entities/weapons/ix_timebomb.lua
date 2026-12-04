@@ -11,8 +11,8 @@ SWEP.DrawViewModel = false
 SWEP.ViewModel = "models/weapons/c_arms_citizen.mdl"
 SWEP.WorldModel = "models/epsilon/cwa_furniture/misc/eps_seismic_charge.mdl"
 SWEP.HoldType = "slam"
-SWEP.Instructions = [[ЛКМ: Установить
-ПКМ: Установить на поверхность
+SWEP.Instructions = [[ЛКМ: Установить на поверхность
+ПКМ: Установить
 Перезарядка: Изменить таймер]]
 
 SWEP.Primary.ClipSize = -1
@@ -46,6 +46,104 @@ local function getVehicleTarget(entity)
 		current = current:GetParent()
 		depth = depth + 1
 	end
+end
+
+local function getFreePlacement(client, weapon)
+	local forward = client:GetAimVector()
+	local shootPosition = client:GetShootPos()
+	local trace = util.TraceHull({
+		start = shootPosition + forward * 8,
+		endpos = shootPosition + forward * 42,
+		mins = Vector(-6, -6, -6),
+		maxs = Vector(6, 6, 6),
+		filter = {client, weapon},
+		mask = MASK_SOLID
+	})
+
+	return {
+		position = trace.Hit and (trace.HitPos - forward * 10) or trace.HitPos,
+		angles = Angle(0, client:EyeAngles().y, 0),
+		valid = !trace.StartSolid and !trace.HitSky
+	}
+end
+
+local function getAnchoredPlacement(client, weapon)
+	local traceStart = client:GetShootPos()
+	local trace = util.TraceLine({
+		start = traceStart,
+		endpos = traceStart + client:GetAimVector() * 96,
+		filter = {client, weapon},
+		mask = MASK_SOLID
+	})
+	local placement = {
+		position = trace.HitPos,
+		angles = Angle(0, client:EyeAngles().y, 0),
+		valid = false,
+		reason = "trace"
+	}
+
+	if (!trace.Hit or trace.HitSky) then
+		return placement
+	end
+
+	local targetEntity = trace.Entity
+	local hitPosition = trace.HitPos
+	local hitNormal = trace.HitNormal
+
+	if (!isvector(hitNormal) or hitNormal:LengthSqr() < 0.001) then
+		if (!IsValid(targetEntity)) then
+			return placement
+		end
+
+		hitNormal = hitPosition - targetEntity:WorldSpaceCenter()
+	end
+
+	local mode
+	local anchor = getVehicleTarget(targetEntity)
+
+	if (IsValid(targetEntity) and targetEntity:IsNPC()) then
+		mode = "npc"
+		anchor = targetEntity
+	elseif (IsValid(anchor)) then
+		mode = "vehicle"
+	elseif (trace.HitWorld or !IsValid(targetEntity) or targetEntity:IsWorld()) then
+		mode = "world"
+	elseif (targetEntity:GetClass() == "ix_container") then
+		mode = "container"
+		anchor = targetEntity
+	elseif (targetEntity:IsDoor()
+		or targetEntity:GetClass() == "func_door"
+		or targetEntity:GetClass() == "func_door_rotating"
+		or targetEntity:GetClass() == "prop_door_rotating") then
+		mode = "door"
+		anchor = targetEntity
+	elseif (targetEntity:GetClass() == "prop_physics"
+		or targetEntity:GetClass() == "prop_physics_multiplayer") then
+		mode = "prop"
+		anchor = targetEntity
+	else
+		placement.reason = "target"
+		return placement
+	end
+
+	local surfaceNormal = hitNormal:GetNormalized()
+	local worldUp = Vector(0, 0, 1)
+	local longAxis = worldUp - surfaceNormal * worldUp:Dot(surfaceNormal)
+
+	if (longAxis:LengthSqr() < 0.001) then
+		local aimRight = client:EyeAngles():Right()
+		longAxis = aimRight - surfaceNormal * aimRight:Dot(surfaceNormal)
+	end
+
+	longAxis:Normalize()
+	placement.angles = longAxis:AngleEx(surfaceNormal)
+	placement.mode = mode
+	placement.anchor = anchor
+	placement.surfaceNormal = surfaceNormal
+	placement.valid = true
+	placement.reason = nil
+
+	return placement
 end
 
 function SWEP:Initialize()
@@ -184,24 +282,26 @@ function SWEP:PrimaryAttack()
 		return
 	end
 
-	local forward = client:GetAimVector()
-	local shootPosition = client:GetShootPos()
-	local placeTrace = util.TraceHull({
-		start = shootPosition + forward * 8,
-		endpos = shootPosition + forward * 42,
-		mins = Vector(-6, -6, -6),
-		maxs = Vector(6, 6, 6),
-		filter = {client, self},
-		mask = MASK_SOLID
-	})
-	local dropPosition = placeTrace.Hit and (placeTrace.HitPos - forward * 10) or placeTrace.HitPos
+	local placement = getAnchoredPlacement(client, self)
 
-	if (placeTrace.StartSolid or placeTrace.HitSky) then
-		client:Notify("Здесь нельзя установить заряд.")
+	if (!placement.valid) then
+		if (placement.reason == "trace") then
+			client:Notify("Здесь нельзя установить заряд!")
+		else
+			client:Notify("Нельзя установить здесь заряд!")
+		end
+
 		return
 	end
 
-	createCharge(self, dropPosition, Angle(0, client:EyeAngles().y, 0), "free")
+	createCharge(
+		self,
+		placement.position,
+		placement.angles,
+		placement.mode,
+		placement.anchor,
+		placement.surfaceNormal
+	)
 end
 
 function SWEP:SecondaryAttack()
@@ -217,69 +317,72 @@ function SWEP:SecondaryAttack()
 		return
 	end
 
-	local traceStart = client:GetShootPos()
-	local traceEnd = traceStart + client:GetAimVector() * 96
-	local trace = util.TraceLine({
-		start = traceStart,
-		endpos = traceEnd,
-		filter = {client, self},
-		mask = MASK_SOLID
-	})
+	local placement = getFreePlacement(client, self)
 
-	if (!trace.Hit or trace.HitSky) then
-		client:Notify("Здесь нельзя установить заряд!")
+	if (!placement.valid) then
+		client:Notify("Здесь нельзя установить заряд.")
 		return
 	end
 
-	local targetEntity = trace.Entity
-	local hitPosition = trace.HitPos
-	local hitNormal = trace.HitNormal
+	createCharge(self, placement.position, placement.angles, "free")
+end
 
-	if (!isvector(hitNormal) or hitNormal:LengthSqr() < 0.001) then
-		hitNormal = hitPosition - targetEntity:WorldSpaceCenter()
+if (CLIENT) then
+	hook.Add("PostDrawOpaqueRenderables", "ixTimebombPlacementPreview", function()
+		local client = LocalPlayer()
+
+		if (!IsValid(client) or !client:Alive() or client:InVehicle()) then
+			return
+		end
+
+		local weapon = client:GetActiveWeapon()
+
+		if (!IsValid(weapon) or weapon:GetClass() != "ix_timebomb") then
+			return
+		end
+
+		local placement
+
+		if (client:KeyDown(IN_ATTACK2)) then
+			placement = getFreePlacement(client, weapon)
+		else
+			placement = getAnchoredPlacement(client, weapon)
+		end
+
+		if (!placement.valid or !isvector(placement.position) or !isangle(placement.angles)) then
+			return
+		end
+
+		local model = weapon.ixPlacementPreview
+
+		if (!IsValid(model)) then
+			model = ClientsideModel(weapon.WorldModel, RENDERGROUP_OPAQUE)
+
+			if (!IsValid(model)) then
+				return
+			end
+
+			model:SetNoDraw(true)
+			model:SetMaterial("models/debug/debugwhite")
+			model:SetRenderMode(RENDERMODE_TRANSALPHA)
+			weapon.ixPlacementPreview = model
+		end
+
+		model:SetPos(placement.position)
+		model:SetAngles(placement.angles)
+
+		render.SetColorModulation(0, 180 / 255, 25 / 255)
+		render.SetBlend(0.5)
+		model:DrawModel()
+		render.SetBlend(1)
+		render.SetColorModulation(1, 1, 1)
+	end)
+
+	function SWEP:OnRemove()
+		if (IsValid(self.ixPlacementPreview)) then
+			self.ixPlacementPreview:Remove()
+		end
 	end
-
-	local mode
-	local anchor = getVehicleTarget(targetEntity)
-
-	if (IsValid(targetEntity) and targetEntity:IsNPC()) then
-		mode = "npc"
-		anchor = targetEntity
-	elseif (IsValid(anchor)) then
-		mode = "vehicle"
-	elseif (trace.HitWorld or !IsValid(targetEntity) or targetEntity:IsWorld()) then
-		mode = "world"
-	elseif (targetEntity:GetClass() == "ix_container") then
-		mode = "container"
-		anchor = targetEntity
-	elseif (targetEntity:IsDoor()
-		or targetEntity:GetClass() == "func_door"
-		or targetEntity:GetClass() == "func_door_rotating"
-		or targetEntity:GetClass() == "prop_door_rotating") then
-		mode = "door"
-		anchor = targetEntity
-	elseif (targetEntity:GetClass() == "prop_physics"
-		or targetEntity:GetClass() == "prop_physics_multiplayer") then
-		mode = "prop"
-		anchor = targetEntity
-	else
-		client:Notify("Нельзя установить здесь заряд!")
-		return
-	end
-
-	local surfaceNormal = hitNormal:GetNormalized()
-	local worldUp = Vector(0, 0, 1)
-	local longAxis = worldUp - surfaceNormal * worldUp:Dot(surfaceNormal)
-
-	if (longAxis:LengthSqr() < 0.001) then
-		local aimRight = client:EyeAngles():Right()
-		longAxis = aimRight - surfaceNormal * aimRight:Dot(surfaceNormal)
-	end
-
-	longAxis:Normalize()
-	local angles = longAxis:AngleEx(surfaceNormal)
-
-	createCharge(self, hitPosition, angles, mode, anchor, surfaceNormal)
 end
 
 function SWEP:Reload()
