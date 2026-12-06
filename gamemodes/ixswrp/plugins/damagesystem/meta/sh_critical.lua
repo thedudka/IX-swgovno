@@ -91,6 +91,8 @@ function PLAYER:SetCriticalState(state)
 		return
 	end
 
+	local wasCritical = self:IsCritical()
+
 	self:SetNetVar("critical", nil)
 	self:SetNetVar("criticalBlood", 300)
 	self:RemoveFlags(FL_NOTARGET)
@@ -113,6 +115,10 @@ function PLAYER:SetCriticalState(state)
 	end
 
 	self.ixCriticalPosition = nil
+
+	if wasCritical then
+		hook.Run("OnPlayerCriticalStateCleared", self)
+	end
 end
 
 hook.Add("ShouldCollide", "ixCriticalPlayerCollision", function(entityA, entityB)

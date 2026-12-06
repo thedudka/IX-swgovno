@@ -1764,7 +1764,7 @@ local function refreshRadar(ply)
             local kind = "object"
 
             if ent:IsPlayer() then
-                keep = ent:Alive()
+                keep = ent:Alive() and ent:GetMoveType() ~= MOVETYPE_NOCLIP
                 kind = "player"
             elseif ent:IsNPC() then
                 keep = true
@@ -1934,7 +1934,10 @@ local function drawRadar(x, y, width, height, ply)
 
     for contactId, detection in pairs(radarDetections) do
         local age = now - detection.detectedAt
-        if age > radarEchoLifetime then
+        local detectedEntity = detection.kind == "player" and Entity(contactId)
+        local isNoclip = IsValid(detectedEntity) and detectedEntity:IsPlayer() and detectedEntity:GetMoveType() == MOVETYPE_NOCLIP
+
+        if age > radarEchoLifetime or isNoclip then
             radarDetections[contactId] = nil
         else
             local color = palette.amber

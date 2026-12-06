@@ -35,6 +35,11 @@ local function cancelItemTreatment(item)
 		return
 	end
 
+	if isfunction(treatment.cancel) then
+		treatment.cancel()
+		return
+	end
+
 	local client = treatment.client
 	item.ixRescueTreatment = nil
 
@@ -42,10 +47,22 @@ local function cancelItemTreatment(item)
 		local steamID = client:SteamID64()
 		timer.Remove("ixRescueKitWatch_" .. steamID)
 		timer.Remove("ixRescueKitComplete_" .. steamID)
+		if treatment.hasStaredAction then
+			timer.Remove("ixStare" .. steamID)
+		end
 
 		client:SetAction(false)
 		client.ixRescueTreatment = nil
+		client.ixRescueTreatmentCancel = nil
 	end
+end
+
+if SERVER then
+	hook.Add("OnPlayerCriticalStateCleared", "ixRescueKitClearTreatment", function(client)
+		if IsValid(client) and isfunction(client.ixRescueTreatmentCancel) then
+			client.ixRescueTreatmentCancel()
+		end
+	end)
 end
 
 local function isItemInInventory(item, inventoryID)
@@ -73,6 +90,9 @@ local function startTreatment(item, client, target, targetEntity)
 		player = player or client
 		timer.Remove(watchTimer)
 		timer.Remove(completeTimer)
+		if targetEntity then
+			timer.Remove("ixStare" .. steamID)
+		end
 
 		if item and item.ixRescueTreatment and item.ixRescueTreatment.client == client then
 			item.ixRescueTreatment = nil
@@ -80,6 +100,9 @@ local function startTreatment(item, client, target, targetEntity)
 		if IsValid(player) then
 			player:SetAction(false)
 			player.ixRescueTreatment = nil
+			if player.ixRescueTreatmentCancel == resetTreatment then
+				player.ixRescueTreatmentCancel = nil
+			end
 		end
 	end
 
@@ -100,6 +123,12 @@ local function startTreatment(item, client, target, targetEntity)
 			end
 		end
 
+		if not target:GetCharacter() then
+			client:Notify("Не удалось реанимировать пациента: персонаж недоступен.")
+			resetTreatment()
+			return
+		end
+
 		if item.useSound then
 			target:EmitSound(item.useSound)
 		end
@@ -109,6 +138,12 @@ local function startTreatment(item, client, target, targetEntity)
 		local revivePosition = target.ixCriticalPosition or target:GetPos()
 
 		target:SetCriticalState(false)
+		if target:IsCritical() then
+			client:Notify("Не удалось вывести пациента из критического состояния.")
+			resetTreatment()
+			return
+		end
+
 		target:SetHealth(math.min(reviveHealth, target:GetMaxHealth()))
 		target:SetArmor(reviveArmor)
 		target:SetPos(revivePosition)
@@ -118,7 +153,12 @@ local function startTreatment(item, client, target, targetEntity)
 	end
 
 	client.ixRescueTreatment = true
-	item.ixRescueTreatment = {client = client}
+	client.ixRescueTreatmentCancel = resetTreatment
+	item.ixRescueTreatment = {
+		client = client,
+		cancel = resetTreatment,
+		hasStaredAction = targetEntity ~= nil
+	}
 
 	timer.Create(watchTimer, 0.1, 0, function()
 		if not IsValid(client) or not client:Alive() or not isItemInInventory(item, inventoryID) then

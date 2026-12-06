@@ -38,6 +38,11 @@ local function cancelItemTreatment(item)
 		return
 	end
 
+	if isfunction(treatment.cancel) then
+		treatment.cancel()
+		return
+	end
+
 	local client = treatment.client
 	item.ixMedicalTreatment = nil
 
@@ -45,10 +50,22 @@ local function cancelItemTreatment(item)
 		local steamID = client:SteamID64()
 		timer.Remove("ixMedicalStandardWatch_" .. steamID)
 		timer.Remove("ixMedicalStandardComplete_" .. steamID)
+		if treatment.hasStaredAction then
+			timer.Remove("ixStare" .. steamID)
+		end
 
 		client:SetAction(false)
 		client.ixMedicalTreatment = nil
+		client.ixMedicalTreatmentCancel = nil
 	end
+end
+
+if SERVER then
+	hook.Add("OnPlayerCriticalStateCleared", "ixMedicalStandardClearTreatment", function(client)
+		if IsValid(client) and isfunction(client.ixMedicalTreatmentCancel) then
+			client.ixMedicalTreatmentCancel()
+		end
+	end)
 end
 
 local function isItemInInventory(item, inventoryID)
@@ -81,6 +98,9 @@ local function startTreatment(item, client, target, targetEntity)
 		player = player or client
 		timer.Remove(watchTimer)
 		timer.Remove(completeTimer)
+		if targetEntity then
+			timer.Remove("ixStare" .. steamID)
+		end
 
 		if item and item.ixMedicalTreatment and item.ixMedicalTreatment.client == client then
 			item.ixMedicalTreatment = nil
@@ -88,6 +108,9 @@ local function startTreatment(item, client, target, targetEntity)
 		if IsValid(player) then
 			player:SetAction(false)
 			player.ixMedicalTreatment = nil
+			if player.ixMedicalTreatmentCancel == resetTreatment then
+				player.ixMedicalTreatmentCancel = nil
+			end
 		end
 	end
 
@@ -128,7 +151,12 @@ local function startTreatment(item, client, target, targetEntity)
 	end
 
 	client.ixMedicalTreatment = true
-	item.ixMedicalTreatment = {client = client}
+	client.ixMedicalTreatmentCancel = resetTreatment
+	item.ixMedicalTreatment = {
+		client = client,
+		cancel = resetTreatment,
+		hasStaredAction = targetEntity ~= nil
+	}
 
 	timer.Create(watchTimer, 0.1, 0, function()
 		if not IsValid(client) or not client:Alive() or not isItemInInventory(item, inventoryID) then
