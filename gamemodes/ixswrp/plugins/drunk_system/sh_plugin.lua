@@ -1,7 +1,7 @@
 local PLUGIN = PLUGIN
 PLUGIN.name = "Alcohol System"
-PLUGIN.author = "Generated"
-PLUGIN.description = "Adds alcohol consumption, drunkenness levels, visual effects, random speech, and a native 60-second ragdoll."
+PLUGIN.author = ""
+PLUGIN.description = "пивной нейрослоп"
 
 ix.char.RegisterVar("drunk", {
     field = "drunk",

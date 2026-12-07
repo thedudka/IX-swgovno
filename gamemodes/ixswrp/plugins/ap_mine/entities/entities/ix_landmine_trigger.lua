@@ -4,6 +4,7 @@ ENT.Type = "anim"
 ENT.Base = "base_anim"
 ENT.PrintName = "Landmine Trigger"
 ENT.Spawnable = false
+ENT.bNoPersist = true
 
 function ENT:Initialize()
 	if (CLIENT) then

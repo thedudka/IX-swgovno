@@ -5,6 +5,7 @@ ENT.Base = "base_gmodentity"
 ENT.PrintName = "Landmine"
 ENT.Category = "Helix"
 ENT.Spawnable = true
+ENT.bNoPersist = true
 
 local DEFUSE_TIME = 3
 local DEFUSE_KIT_ITEM_ID = "defusekit"
