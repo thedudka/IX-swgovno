@@ -39,6 +39,13 @@ if CLIENT then
 		end
 	})
 
+	ix.option.Add("observerShowBasicNPC", ix.type.bool, true, {
+		category = "observer",
+		hidden = function()
+			return !CAMI.PlayerHasAccess(LocalPlayer(), "Helix - Observer", nil)
+		end
+	})
+
 	surface.CreateFont("ixESPMainText", {
 		font = (ix.config.Get("genericFont")),
 		weight = 700,
@@ -153,7 +160,7 @@ if CLIENT then
 		[3] = Color(100, 255, 108),
 		[4] = Color(255, 219, 100),
 		[5] = Color(255, 100, 100),
-		[6] = Color(255, 183, 100),
+		[6] = Color(126, 23, 121),
 	}
 	function PLUGIN.esp:GetAdminESPInfo(info)
 		for k, v in ipairs(player.GetAll()) do
@@ -257,12 +264,26 @@ if CLIENT then
 					position = v:GetPos(),
 					text = {
 						{
-							text = "Верстак",
-							color = colors[4]
-						},
-						{
 							text = "Станция для крафта",
 							color = colors[4]
+						}
+					}
+				})
+			end
+		end
+
+	    if ix.option.Get("observerShowBasicNPC", true) then
+			for k, v in ipairs(ents.FindByClass("ix_npc_basic*")) do 
+				table.insert(info, {
+					position = v:GetPos(),
+					text = {
+						{
+							text = "Статист",
+							color = colors[6]
+						},
+						{
+							text = v:GetDisplayName(),
+							color = colors[6]
 						}
 					}
 				})

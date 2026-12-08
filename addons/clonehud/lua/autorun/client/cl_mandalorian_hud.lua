@@ -79,6 +79,7 @@ local radarFactionPalette = {
     hostile = Color(255, 80, 80, 220),
     neutral = Color(255, 220, 70, 220)
 }
+local radarBasicNPCNeutral = Color(255, 255, 255, 220)
 
 local function getVJNPCAllegiance(ent)
     local npcClasses = ent.VJ_NPC_Class
@@ -1766,9 +1767,13 @@ local function refreshRadar(ply)
             if ent:IsPlayer() then
                 keep = ent:Alive() and ent:GetMoveType() ~= MOVETYPE_NOCLIP
                 kind = "player"
-            elseif ent:IsNPC() then
-                keep = true
-                kind = "npc"
+            elseif ent:IsNPC() or ent:GetClass() == "ix_npc_basic" then
+                if (ent:GetClass() == "ix_npc_basic" and ent:GetNetVar("npcBasicInvisible", false)) then
+                    radarDetections[ent:EntIndex()] = nil
+                else
+                    keep = true
+                    kind = "npc"
+                end
             end
 
             if keep then
@@ -1782,7 +1787,8 @@ local function refreshRadar(ply)
                     distance = offset:Length2D(),
                     kind = kind,
                     faction = character and character:GetFaction() or nil,
-                    npcAllegiance = kind == "npc" and getVJNPCAllegiance(ent) or nil
+                    npcAllegiance = kind == "npc" and getVJNPCAllegiance(ent) or nil,
+                    basicNPCFaction = kind == "npc" and ent:GetClass() == "ix_npc_basic" and ent:GetFaction() or nil
                 }
             end
         end
@@ -1926,7 +1932,8 @@ local function drawRadar(x, y, width, height, ply)
                     offsetY = offsetY,
                     kind = contact.kind,
                     faction = contact.faction,
-                    npcAllegiance = contact.npcAllegiance
+                    npcAllegiance = contact.npcAllegiance,
+                    basicNPCFaction = contact.basicNPCFaction
                 }
             end
         end
@@ -1934,10 +1941,12 @@ local function drawRadar(x, y, width, height, ply)
 
     for contactId, detection in pairs(radarDetections) do
         local age = now - detection.detectedAt
-        local detectedEntity = detection.kind == "player" and Entity(contactId)
+        local detectedEntity = Entity(contactId)
         local isNoclip = IsValid(detectedEntity) and detectedEntity:IsPlayer() and detectedEntity:GetMoveType() == MOVETYPE_NOCLIP
+        local isInvisibleBasicNPC = detection.kind == "npc" and IsValid(detectedEntity) and
+            detectedEntity:GetClass() == "ix_npc_basic" and detectedEntity:GetNetVar("npcBasicInvisible", false)
 
-        if age > radarEchoLifetime or isNoclip then
+        if age > radarEchoLifetime or isNoclip or isInvisibleBasicNPC then
             radarDetections[contactId] = nil
         else
             local color = palette.amber
@@ -1964,7 +1973,14 @@ local function drawRadar(x, y, width, height, ply)
 
                 size = sp(4)
             elseif detection.kind == "npc" then
-                if (detection.npcAllegiance == "friendly") then
+                local basicNPCFaction = string.lower(tostring(detection.basicNPCFaction or ""))
+                if (basicNPCFaction == "friendly") then
+                    color = radarFactionPalette.friendly
+                elseif (basicNPCFaction == "hostile") then
+                    color = radarFactionPalette.hostile
+                elseif (basicNPCFaction == "neutral") then
+                    color = radarBasicNPCNeutral
+                elseif (detection.npcAllegiance == "friendly") then
                     color = radarFactionPalette.friendly
                 elseif (detection.npcAllegiance == "hostile") then
                     color = radarFactionPalette.hostile

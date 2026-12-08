@@ -1,0 +1,8 @@
+UnlitGeneric
+{
+$no_draw 1
+$translucent 1
+$alpha 0
+"$basetexture" "Invi"
+"%keywords" "Invisible"
+}

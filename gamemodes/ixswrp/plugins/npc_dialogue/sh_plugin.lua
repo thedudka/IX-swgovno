@@ -95,7 +95,7 @@ include("cl_npc.lua")
 end
 
 
-ix.command.Add("NPCEditor", {
+/*ix.command.Add("NPCEditor", {
    description = "Open simple NPC dialog editor.",
    adminOnly = true,
    OnRun = function(self, client)
@@ -108,7 +108,7 @@ ix.command.Add("NPCEditor", {
 })
 
 ix.command.Add("NPCDialogs", {
-   description = "Open NPC dialog browser.",
+   description = "[DO NOT USE IT FOR BASIC NPC].",
    adminOnly = true,
    OnRun = function(self, client)
      if SERVER then
@@ -117,7 +117,7 @@ ix.command.Add("NPCDialogs", {
       net.Send(client)
   end
    end
-})
+})*/
 
 properties.Add("npc_sequences", {
     MenuLabel = "Sequences List",
