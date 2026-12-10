@@ -205,6 +205,8 @@ if CLIENT then
 							local levelColor = statusPlugin.buffLevelColors[level] or colorWhite
 
 							table.insert(text, {
+								text = definition.label .. " " .. level,
+								color = levelColor,
 								icon = definition.icon,
 								iconColor = levelColor
 							})
