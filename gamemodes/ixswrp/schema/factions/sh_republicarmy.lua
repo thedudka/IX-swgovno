@@ -23,6 +23,7 @@ FACTION.models = {
 	"models/lt_c/sci_fi/humans/male_bill.mdl",
 	"models/lt_c/sci_fi/humans/male_mp1.mdl",
 	"models/lt_c/sci_fi/humans/male_louis.mdl",
+	"models/breen_monitor.mdl",
 	
 }
 FACTION.isDefault = false

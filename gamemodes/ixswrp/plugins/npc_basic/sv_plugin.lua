@@ -222,7 +222,9 @@ net.Receive("ixNPCBasicApplyEdit", function(_, client)
 	local environment = net.ReadBool()
 	local visibleName = net.ReadBool()
 	local invisible = net.ReadBool()
+	local pitch = net.ReadFloat()
 	local yaw = net.ReadFloat()
+	local roll = net.ReadFloat()
 
 	if (!client:IsAdmin() or !IsValid(entity) or entity:GetClass() != NPC_CLASS) then
 		return
@@ -243,8 +245,10 @@ net.Receive("ixNPCBasicApplyEdit", function(_, client)
 		return
 	end
 
-	if (yaw != yaw or math.abs(yaw) > 360000) then
-		client:Notify("ты че долбаеб? отпусти yaw")
+	if (pitch != pitch or math.abs(pitch) > 360000 or
+		yaw != yaw or math.abs(yaw) > 360000 or
+		roll != roll or math.abs(roll) > 360000) then
+		client:Notify("Укажите корректные углы поворота.")
 		return
 	end
 
@@ -255,7 +259,11 @@ net.Receive("ixNPCBasicApplyEdit", function(_, client)
 	end
 
 	entity:ApplyNPCBasicSettings(model, name, templateName or "", entity:GetNPCSequence(), faction, environment, visibleName, invisible)
-	entity:SetAngles(Angle(0, (yaw + 180) % 360 - 180, 0))
+	entity:SetAngles(Angle(
+		(pitch + 180) % 360 - 180,
+		(yaw + 180) % 360 - 180,
+		(roll + 180) % 360 - 180
+	))
 	PLUGIN:SaveData()
 	client:Notify("Статист обновлен.")
 end)

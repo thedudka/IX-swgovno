@@ -21,6 +21,16 @@ function ENT:SetupDataTables()
 	self:NetworkVar("String", 3, "Faction")
 end
 
+function ENT:ApplyNPCBasicVisibility()
+	if (self:GetNetVar("npcBasicInvisible", false)) then
+		self:SetMaterial("invi")
+		self:SetRenderMode(RENDERMODE_TRANSALPHA)
+	else
+		self:SetMaterial("")
+		self:SetRenderMode(RENDERMODE_NORMAL)
+	end
+end
+
 function ENT:ApplyNPCBasicSettings(model, displayName, template, sequence, faction, environment, visibleName, invisible)
 	if (isstring(model) and model != "") then
 		self:SetModel(model)
@@ -35,6 +45,7 @@ function ENT:ApplyNPCBasicSettings(model, displayName, template, sequence, facti
 	self:SetEnvironment(environment == true)
 	self:SetNetVar("npcBasicVisibleName", visibleName == true)
 	self:SetNetVar("npcBasicInvisible", invisible == true)
+	self:ApplyNPCBasicVisibility()
 
 	local sequenceID = self:LookupSequence(sequence or "")
 	if (sequenceID and sequenceID >= 0) then

@@ -14,7 +14,12 @@ local function serializeColor(color)
 		return
 	end
 
-	return {color.r, color.g, color.b, color.a}
+	return {
+		r = color.r,
+		g = color.g,
+		b = color.b,
+		a = color.a
+	}
 end
 
 local function deserializeColor(data)
@@ -37,6 +42,28 @@ local function deserializeColor(data)
 		math.Clamp(blue, 0, 255),
 		math.Clamp(alpha, 0, 255)
 	)
+end
+
+local function getSavedRenderMode(entity, color)
+	local renderMode = entity:GetRenderMode()
+
+	if (color and color.a < 255 and renderMode == RENDERMODE_NORMAL) then
+		return RENDERMODE_TRANSALPHA
+	end
+
+	return renderMode
+end
+
+local function applySavedColor(entity, color, renderMode)
+	if (isnumber(renderMode)) then
+		entity:SetRenderMode(renderMode)
+	elseif (color and color.a < 255) then
+		entity:SetRenderMode(RENDERMODE_TRANSALPHA)
+	end
+
+	if (color) then
+		entity:SetColor(color)
+	end
 end
 
 local function deserializeTriple(data, firstKey, secondKey, thirdKey)
@@ -125,7 +152,8 @@ if (SERVER) then
 			if (istable(record) and record[1]) then
 				colors[tonumber(record[1]) or record[1]] = {
 					color = deserializeColor(record[5]),
-					material = isstring(record[6]) and record[6] or nil
+					material = isstring(record[6]) and record[6] or nil,
+					renderMode = tonumber(record[7])
 				}
 			end
 		end
@@ -135,9 +163,7 @@ if (SERVER) then
 			local saved = colors[item:GetID()]
 
 			if (IsValid(entity) and saved) then
-				if (saved.color) then
-					entity:SetColor(saved.color)
-				end
+				applySavedColor(entity, saved.color, saved.renderMode)
 
 				if (saved.material != nil) then
 					entity:SetMaterial(saved.material)
@@ -157,8 +183,10 @@ local function installItemColorSave()
 
 			for _, entity in ipairs(ents.FindByClass("ix_item")) do
 				if (IsValid(entity) and entity.ixItemID) then
+					local color = serializeColor(entity:GetColor())
 					savedData[entity.ixItemID] = {
-						color = serializeColor(entity:GetColor()),
+						color = color,
+						renderMode = getSavedRenderMode(entity, color),
 						material = entity:GetMaterial()
 					}
 				end
@@ -170,6 +198,7 @@ local function installItemColorSave()
 					if (saved) then
 						record[5] = saved.color
 						record[6] = saved.material
+						record[7] = saved.renderMode
 					end
 				end
 			end
@@ -200,8 +229,10 @@ local function installContainerColorSave()
 
 		for _, entity in ipairs(ents.FindByClass("ix_container")) do
 			if (IsValid(entity) and entity:GetID() > 0) then
+				local color = serializeColor(entity:GetColor())
 				savedData[entity:GetID()] = {
-					color = serializeColor(entity:GetColor()),
+					color = color,
+					renderMode = getSavedRenderMode(entity, color),
 					material = entity:GetMaterial()
 				}
 			end
@@ -213,6 +244,7 @@ local function installContainerColorSave()
 				if (saved) then
 					record[8] = saved.color
 					record[9] = saved.material
+					record[10] = saved.renderMode
 				end
 			end
 		end
@@ -241,11 +273,13 @@ local function installContainerColorSave()
 					local inventoryID = tonumber(record[3])
 					local color = deserializeColor(record[8])
 					local material = isstring(record[9]) and record[9] or nil
+					local renderMode = tonumber(record[10])
 
-					if (inventoryID and (color or material != nil)) then
+					if (inventoryID and (color or material != nil or renderMode != nil)) then
 						savedData[inventoryID] = {
 							color = color,
-							material = material
+							material = material,
+							renderMode = renderMode
 						}
 					end
 				end
@@ -276,9 +310,7 @@ local function installContainerColorSave()
 			and PLUGIN.containerAppearanceByInventoryID[inventoryID]
 
 		if (IsValid(entity) and saved) then
-			if (saved.color) then
-				entity:SetColor(saved.color)
-			end
+			applySavedColor(entity, saved.color, saved.renderMode)
 
 			if (saved.material != nil) then
 				entity:SetMaterial(saved.material)
@@ -301,8 +333,10 @@ local function installVendorColorSave()
 			for index, record in ipairs(records) do
 				local entity = entities[index]
 				if (istable(record) and IsValid(entity)) then
-					record.color = serializeColor(entity:GetColor())
+					local color = serializeColor(entity:GetColor())
+					record.color = color
 					record.material = entity:GetMaterial()
+					record.renderMode = getSavedRenderMode(entity, color)
 				end
 			end
 
@@ -329,8 +363,9 @@ local function installVendorColorSave()
 			for _, record in ipairs(targetPlugin:GetData()) do
 				local color = istable(record) and deserializeColor(record.color)
 				local material = istable(record) and isstring(record.material) and record.material
+				local renderMode = istable(record) and tonumber(record.renderMode)
 
-				if ((color or material != nil) and isvector(record.pos)) then
+				if ((color or material != nil or renderMode != nil) and isvector(record.pos)) then
 					local matchIndex
 					local nearestDistance = math.huge
 
@@ -346,9 +381,7 @@ local function installVendorColorSave()
 
 					if (matchIndex and nearestDistance <= 1) then
 						local entity = restoredEntities[matchIndex]
-						if (color) then
-							entity:SetColor(color)
-						end
+						applySavedColor(entity, color, renderMode)
 
 						if (material != nil) then
 							entity:SetMaterial(material)
@@ -364,14 +397,14 @@ local function installVendorColorSave()
 	end)
 end
 
-local function installBasicNPCMaterialSave()
+local function installBasicNPCAppearanceSave()
 	wrapPluginHook("npc_basic", "SaveData", function(original)
 		return function(targetPlugin, ...)
 			local result = original(targetPlugin, ...)
 			local data = targetPlugin:GetData()
 
 			if (!istable(data) or !istable(data.npcs)) then
-				ErrorNoHalt("[core_add] Cannot save ix_npc_basic materials: npc_basic data is missing its NPC records.\n")
+				ErrorNoHalt("[core_add] Cannot save ix_npc_basic appearance: npc_basic data is missing its NPC records.\n")
 				return result
 			end
 
@@ -381,7 +414,10 @@ local function installBasicNPCMaterialSave()
 				local entity = entities[index]
 
 				if (istable(record) and IsValid(entity)) then
+					local color = serializeColor(entity:GetColor())
+					record.color = color
 					record.material = entity:GetMaterial()
+					record.renderMode = getSavedRenderMode(entity, color)
 				end
 			end
 
@@ -417,9 +453,19 @@ local function installBasicNPCMaterialSave()
 
 			for index, record in ipairs(records) do
 				local entity = restoredEntities[index]
+				local color = istable(record) and deserializeColor(record.color)
+				local renderMode = istable(record) and tonumber(record.renderMode)
 
-				if (IsValid(entity) and isstring(record.material)) then
-					entity:SetMaterial(record.material)
+				if (IsValid(entity)) then
+					applySavedColor(entity, color, renderMode)
+
+					if (isstring(record.material)) then
+						entity:SetMaterial(record.material)
+					end
+
+					if (entity:GetNetVar("npcBasicInvisible", false)) then
+						entity:ApplyNPCBasicVisibility()
+					end
 				end
 			end
 
@@ -433,6 +479,6 @@ function PLUGIN:InitializedPlugins()
 		installItemColorSave()
 		installContainerColorSave()
 		installVendorColorSave()
-		installBasicNPCMaterialSave()
+		installBasicNPCAppearanceSave()
 	end
 end
