@@ -12,6 +12,15 @@ function ENT:Initialize()
 	self:SetSolid(SOLID_BBOX)
 	self:SetUseType(SIMPLE_USE)
 	self:CapabilitiesAdd(CAP_ANIMATEDFACE)
+	self.VJ_NPC_Class = {
+		"CLASS_ALIENSWARM",
+		"CLASS_CIS",
+		"CLASS_DARK_MESSIAH",
+		"CLASS_GALACTIC_REPUBLIC",
+		"CLASS_PLAYER_ALLY",
+		"CLASS_REPUBLIC"
+	}
+	self.AlliedWithPlayerAllies = true
 
 	self:SetDisplayName("NPC")
 	self:SetTemplate("")
