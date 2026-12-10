@@ -41,6 +41,7 @@ local icons = {
 	["Материалы для фабрикатора"] = "cog",
 	["Материалы для деконструктора"] = "cog",
 	["Взрывчатка"] = "bomb",
+	["Стимуляторы"] = "asterisk_yellow"
 }
 
 spawnmenu.AddContentType("ixItem", function(container, data)

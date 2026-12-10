@@ -1,10 +1,13 @@
 ITEM.base = "base_food"
-ITEM.name = "Миска с сухарями"
+ITEM.name = "Миска с кусочками птицы"
 ITEM.model = "models/food/foodbasket.mdl"
-ITEM.description = "Глубокая миска с сухарями внутри. Очень сухие и отвратительные на вкус."
+ITEM.description = "Глубокая миска с запеченными кусочками неизвестной птицы. Очень сухие и отвратительные на вкус."
 ITEM.useSound = "npc/barnacle/barnacle_crunch3.wav"
 ITEM.category = "Еда"
 ITEM.cost = 10
-ITEM.dUses = 3
+ITEM.dUses = 2
 ITEM.AddStam = 3
+ITEM.addStamup = true 
+ITEM.StamupLevel = 1
+ITEM.buffDuration = 120
 ITEM.AddHealth = 2

@@ -125,7 +125,8 @@ if CLIENT then
 								icon = v2.icon
 							end
 
-							surface.SetDrawColor(colorWhite)
+							local iconColor = v2.iconColor or colorWhite
+							surface.SetDrawColor(iconColor.r, iconColor.g, iconColor.b, iconColor.a or 255)
 							surface.SetMaterial(icon)
 							surface.DrawTexturedRect(position.x - (width * 0.40) - height, position.y - height * 0.5, height, height)
 						end
@@ -190,6 +191,28 @@ if CLIENT then
 				};
 
 				hook.Run("GetPlayerESPInfo", v, text);
+
+				local statusPlugin = ix.plugin.Get("status_effects")
+				local hudEffects = statusPlugin and statusPlugin.hudEffects
+				local effects = v:GetNetVar("statusEffects", {})
+
+				if (hudEffects) then
+					for _, definition in ipairs(hudEffects) do
+						local effect = effects[definition.id]
+
+						if (effect and isnumber(effect.expires) and effect.expires > CurTime()) then
+							local level = math.Clamp(math.floor(tonumber(effect.level) or 1), 1, 3)
+							local levelColor = statusPlugin.buffLevelColors[level] or colorWhite
+
+							table.insert(text, {
+								text = definition.label .. " " .. level,
+								color = levelColor,
+								icon = definition.icon,
+								iconColor = levelColor
+							})
+						end
+					end
+				end
 
 				table.insert(info, {
 					position = position,
