@@ -69,13 +69,13 @@ local function applyStatusEffects(target, item)
 
 	local plugin = ix.plugin.Get("status_effects")
 	if (!plugin or !isfunction(plugin.ApplyItemBuffs)) then
-		ErrorNoHalt("[base_consumable] The status_effects plugin is unavailable for item '" ..
+		ErrorNoHalt("[base_ixswrp_consumable] The status_effects plugin is unavailable for item '" ..
 			tostring(item.uniqueID) .. "'.\n")
 		return false
 	end
 
 	if (!plugin:ApplyItemBuffs(target, item)) then
-		ErrorNoHalt("[base_consumable] Failed to apply configured status effects for item '" ..
+		ErrorNoHalt("[base_ixswrp_consumable] Failed to apply configured status effects for item '" ..
 			tostring(item.uniqueID) .. "'.\n")
 		return false
 	end

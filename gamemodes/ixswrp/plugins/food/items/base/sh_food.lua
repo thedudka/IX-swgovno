@@ -1,4 +1,4 @@
-ITEM.base = "base_consumable"
+ITEM.base = "base_ixswrp_consumable"
 ITEM.name = "Food"
 ITEM.category = "categoryFood"
 ITEM.useTime = 0

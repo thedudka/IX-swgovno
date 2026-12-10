@@ -1,4 +1,4 @@
-ITEM.base = "base_consumable"
+ITEM.base = "base_ixswrp_consumable"
 ITEM.name = "Alcohol Base"
 ITEM.description = "An alcoholic beverage."
 ITEM.model = Model("models/props_junk/glassjug01.mdl")
