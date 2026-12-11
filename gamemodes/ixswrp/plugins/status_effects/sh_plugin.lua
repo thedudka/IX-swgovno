@@ -347,8 +347,9 @@ if (CLIENT) then
 		end
 
 		local effects = client:GetNetVar("statusEffects", {})
-		local x = 30
-		local y = ScrH() - 230
+		local scale = ScrH() / 1080
+		local x = 30 * scale
+		local y = ScrH() - 230 * scale
 		local now = CurTime()
 
 		for _, definition in ipairs(hudEffects) do
@@ -367,9 +368,9 @@ if (CLIENT) then
 
 				surface.SetDrawColor(color.r, color.g, color.b, alpha)
 				surface.SetMaterial(definition.icon)
-				surface.DrawTexturedRect(x, y, 16, 16)
+				surface.DrawTexturedRect(x, y, 16 * scale, 16 * scale)
 
-				x = x + 24
+				x = x + 24 * scale
 			end
 		end
 	end

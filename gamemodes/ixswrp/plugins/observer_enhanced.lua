@@ -88,6 +88,15 @@ if CLIENT then
 				if isstring(v.text) then
 					ix.util.DrawText(v.text, position.x, position.y, v.color or colorWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, nil, alpha)
 				else			
+					local iconOnlyCount = 0
+					local iconOnlyIndex = 0
+
+					for _, line in ipairs(v.text) do
+						if (istable(line) and line.iconOnly) then
+							iconOnlyCount = iconOnlyCount + 1
+						end
+					end
+
 					for k2, v2 in ipairs(v.text) do	
 						local barValue
 						local maximum = 100
@@ -117,6 +126,10 @@ if CLIENT then
 							height = draw.GetFontHeight("ixESPMainText")
 						end
 
+						if (v2.iconOnly) then
+							iconOnlyIndex = iconOnlyIndex + 1
+						end
+
 						if v2.icon then
 							local icon = "icon16/exclamation.png"
 							local width = surface.GetTextSize(text)
@@ -128,7 +141,16 @@ if CLIENT then
 							local iconColor = v2.iconColor or colorWhite
 							surface.SetDrawColor(iconColor.r, iconColor.g, iconColor.b, iconColor.a or 255)
 							surface.SetMaterial(icon)
-							surface.DrawTexturedRect(position.x - (width * 0.40) - height, position.y - height * 0.5, height, height)
+							local iconX
+
+							if (v2.iconOnly) then
+								local iconCenter = position.x + (iconOnlyIndex - (iconOnlyCount + 1) / 2) * (height + 2)
+								iconX = iconCenter - height * 0.5
+							else
+								iconX = position.x - (width * 0.40) - height
+							end
+
+							surface.DrawTexturedRect(iconX, position.y - height * 0.5, height, height)
 						end
 
 						if barValue then
@@ -144,11 +166,13 @@ if CLIENT then
 							draw.RoundedBox(6, position.x - 50, position.y - (barHeight * 0.45), math.floor(progress), barHeight, barColor)
 						end
 
-						if isstring(text) then
+						if isstring(text) and text != "" then
 							ix.util.DrawText(text, position.x, position.y, color or colorWhite, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, font, alpha)
 						end
 
-						position.y = position.y + height
+						if (!v2.iconOnly or iconOnlyIndex == iconOnlyCount) then
+							position.y = position.y + height
+						end
 					end
 				end			
 			end
@@ -205,10 +229,11 @@ if CLIENT then
 							local levelColor = statusPlugin.buffLevelColors[level] or colorWhite
 
 							table.insert(text, {
-								text = definition.label .. " " .. level,
+								text = "",
 								color = levelColor,
 								icon = definition.icon,
-								iconColor = levelColor
+								iconColor = levelColor,
+								iconOnly = true
 							})
 						end
 					end
