@@ -10,7 +10,7 @@ ITEM.skin = 1
 ITEM.AddHealth = 0
 ITEM.addJug = true
 ITEM.JugLevel = 1
-ITEM.buffDuration = 350
+ITEM.buffDuration = 450
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"
 ITEM.category = "Еда"
 

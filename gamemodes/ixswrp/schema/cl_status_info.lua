@@ -35,10 +35,10 @@ local buffLevels = {
 }
 
 local durationDescriptions = {
-	[30] = "очень мало времени",
-	[90] = "непродолжительное время",
-	[180] = "средне по времени",
-	[300] = "продолжительное время"
+	[130] = "очень мало времени",
+	[210] = "непродолжительное время",
+	[300] = "средне по времени",
+	[440] = "продолжительное время",
 }
 
 local function getBuffText(item)
@@ -63,7 +63,7 @@ end
 local function getDurationText(item)
 	local duration = tonumber(item.buffDuration) or 0
 
-	for _, threshold in ipairs({30, 90, 180, 300}) do
+	for _, threshold in ipairs({130, 210, 300, 440}) do
 		if (duration <= threshold) then
 			return durationDescriptions[threshold]
 		end

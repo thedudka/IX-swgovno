@@ -10,7 +10,7 @@ ITEM.skin = 2
 ITEM.AddHealth = 0
 ITEM.addStamup = true
 ITEM.StamupLevel = 1
-ITEM.buffDuration = 350
+ITEM.buffDuration = 450
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"
 ITEM.category = "Еда"
 

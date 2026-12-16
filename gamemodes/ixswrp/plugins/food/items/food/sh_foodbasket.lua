@@ -9,5 +9,5 @@ ITEM.dUses = 2
 ITEM.AddStam = 3
 ITEM.addStamup = true 
 ITEM.StamupLevel = 1
-ITEM.buffDuration = 120
+ITEM.buffDuration = 180
 ITEM.AddHealth = 2

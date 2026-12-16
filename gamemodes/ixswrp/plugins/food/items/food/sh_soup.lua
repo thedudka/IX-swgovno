@@ -12,5 +12,5 @@ ITEM.addJug = true
 ITEM.addStamup = true
 ITEM.JugLevel = 1
 ITEM.StamupLevel = 2
-ITEM.buffDuration = 150
+ITEM.buffDuration = 225
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"

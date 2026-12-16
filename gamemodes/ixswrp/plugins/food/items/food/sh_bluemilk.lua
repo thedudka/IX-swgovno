@@ -9,7 +9,7 @@ ITEM.AddStam = 40
 ITEM.AddHealth = 0
 ITEM.addSpeed = true
 ITEM.SpeedLevel = 2
-ITEM.buffDuration = 90
+ITEM.buffDuration = 150
 ITEM.rarity = 1
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"
 

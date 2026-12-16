@@ -1,0 +1,12 @@
+net.Receive("ixShieldStatSpark", function()
+	local pos = net.ReadVector()
+	local dir = net.ReadVector()
+
+	local spark = EffectData()
+	spark:SetOrigin(pos)
+	spark:SetNormal(dir)
+	spark:SetMagnitude(1)
+	spark:SetScale(0.3)
+	spark:SetRadius(2)
+	util.Effect("Sparks", spark)
+end)

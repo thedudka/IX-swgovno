@@ -14,4 +14,4 @@ ITEM.addJug = true
 ITEM.addStamup = true
 ITEM.JugLevel = 2
 ITEM.StamupLevel = 1
-ITEM.buffDuration = 150
+ITEM.buffDuration = 300

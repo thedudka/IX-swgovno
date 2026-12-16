@@ -8,6 +8,6 @@ ITEM.cost = 10
 ITEM.dUses = 1
 ITEM.addJug = true
 ITEM.JugLevel = 1
-ITEM.buffDuration = 100
+ITEM.buffDuration = 165
 ITEM.AddStam = 5
 ITEM.AddHealth = 4

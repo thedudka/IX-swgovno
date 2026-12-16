@@ -14,7 +14,7 @@ ITEM.addStamup = true
 ITEM.StamupLevel = 3
 ITEM.addJug = true
 ITEM.JugLevel = 2
-ITEM.buffDuration = 90
+ITEM.buffDuration = 120
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"
 
 function ITEM:OnRegistered()

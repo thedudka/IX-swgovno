@@ -115,6 +115,10 @@ local damageGlitchHealthThreshold = 0.34
 local damageGlitchPulseDuration = 0.6
 local damageGlitchLastHealth = nil
 local damageGlitchPulseEnd = 0
+local shieldFlickerDuration = 0.33
+local shieldFlickerEnd = 0
+local shieldFlickerLastPlayer = nil
+local shieldFlickerLastArmor = nil
 local commsTransmissionFadeDuration = 1.1
 local commsTransmissionEntries = {}
 local commsTransmissionNextRefresh = 0
@@ -130,6 +134,14 @@ local wasThirdPersonToggleDown = false
 local thirdPersonDistance = 104
 local thirdPersonHeight = 14
 local thirdPersonSideOffset = 16
+
+local function triggerShieldFlicker()
+    shieldFlickerEnd = CurTime() + shieldFlickerDuration
+end
+
+net.Receive("ixShieldStatHUDHit", function()
+    triggerShieldFlicker()
+end)
 
 local helmetBodygroupKeywords = {
     "helmet",
@@ -2140,7 +2152,8 @@ local function drawEquipment(x, y, width, height, ply)
     draw.SimpleText(rightDataValue, valueFont, midX + sp(12), ammoBoxY + sy(22), weaponData.usesAmmo and palette.text or palette.holo, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
     drawEquipmentBar(left, barY, innerWidth, barHeight, primaryBarRatio, primaryBarLabel, primaryValueLabel, primaryBarColor)
-    drawEquipmentBar(left, barY + sy(34), innerWidth, barHeight, armorRatio, "ARMOR INTEGRITY", string.format("%d%%", math.max(ply:Armor(), 0)), palette.holo)
+    local armorLabel = currentHUDProfile == "commando" and "SHIELD INTEGRITY" or "ARMOR INTEGRITY"
+    drawEquipmentBar(left, barY + sy(34), innerWidth, barHeight, armorRatio, armorLabel, string.format("%d%%", math.max(ply:Armor(), 0)), palette.holo)
 end
 
 local function drawComms(x, y, width, height, transmission)
@@ -2298,7 +2311,7 @@ local function drawVitals(x, y, width, height, ply)
         traceRight,
         armorEndY,
         armorRatio,
-        "ARMOR",
+        currentHUDProfile == "commando" and "SHIELD" or "ARMOR",
         tostring(math.max(ply:Armor(), 0)) .. " / 100",
         palette.blue,
         "above",
@@ -2574,7 +2587,8 @@ local function drawThirdPersonHUD(ply, commsTransmission)
     end
 
     drawThirdPersonStatusBar(left, baseY, barWidth, healthRatio, "HEALTH", string.format("%d / %d", healthValue, healthMax), palette.amber)
-    drawThirdPersonStatusBar(left, baseY + sy(24), barWidth, armorRatio, "ARMOR", string.format("%d / 100", armorValue), palette.holo)
+    local armorLabel = currentHUDProfile == "commando" and "SHIELD" or "ARMOR"
+    drawThirdPersonStatusBar(left, baseY + sy(24), barWidth, armorRatio, armorLabel, string.format("%d / 100", armorValue), palette.holo)
     //drawReticle(true)
 
     if commsTransmission then
@@ -2695,7 +2709,7 @@ local function drawCompass(ply, x, y, width, height)
     draw.SimpleText(bearingText, "MandoHUD.Bearing", centerX, bearingTextY, palette.amber, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP)
 end
 
-local function drawHelmetShell()
+local function drawHelmetShell(shieldLineStrength, shieldFlickerOn)
     local sw = ScrW()
     local sh = ScrH()
     local shellOuter
@@ -2752,28 +2766,38 @@ local function drawHelmetShell()
         end
     end
 
-    local function drawGlowingPolyline(points, coreCol, glowCol)
+    local function drawGlowingPolyline(points, coreCol, glowCol, strength, glowMultiplier)
+        strength = strength or 1
+        glowMultiplier = glowMultiplier or 1
+        if strength <= 0 then
+            return
+        end
+
+        local function scaledAlpha(alpha, multiplier)
+            return math.Clamp(math.floor(alpha * strength * (multiplier or 1)), 0, 255)
+        end
+
         for index = 1, #points - 1 do
             local pointA = points[index]
             local pointB = points[index + 1]
 
-            drawSoftLine(pointA.x - 3, pointA.y, pointB.x - 3, pointB.y, withAlpha(glowCol, 12))
-            drawSoftLine(pointA.x + 3, pointA.y, pointB.x + 3, pointB.y, withAlpha(glowCol, 12))
-            drawSoftLine(pointA.x, pointA.y - 3, pointB.x, pointB.y - 3, withAlpha(glowCol, 12))
-            drawSoftLine(pointA.x, pointA.y + 3, pointB.x, pointB.y + 3, withAlpha(glowCol, 12))
+            drawSoftLine(pointA.x - 3, pointA.y, pointB.x - 3, pointB.y, withAlpha(glowCol, scaledAlpha(12, glowMultiplier)))
+            drawSoftLine(pointA.x + 3, pointA.y, pointB.x + 3, pointB.y, withAlpha(glowCol, scaledAlpha(12, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y - 3, pointB.x, pointB.y - 3, withAlpha(glowCol, scaledAlpha(12, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y + 3, pointB.x, pointB.y + 3, withAlpha(glowCol, scaledAlpha(12, glowMultiplier)))
 
-            drawSoftLine(pointA.x - 2, pointA.y, pointB.x - 2, pointB.y, withAlpha(glowCol, 22))
-            drawSoftLine(pointA.x + 2, pointA.y, pointB.x + 2, pointB.y, withAlpha(glowCol, 22))
-            drawSoftLine(pointA.x, pointA.y - 2, pointB.x, pointB.y - 2, withAlpha(glowCol, 22))
-            drawSoftLine(pointA.x, pointA.y + 2, pointB.x, pointB.y + 2, withAlpha(glowCol, 22))
+            drawSoftLine(pointA.x - 2, pointA.y, pointB.x - 2, pointB.y, withAlpha(glowCol, scaledAlpha(22, glowMultiplier)))
+            drawSoftLine(pointA.x + 2, pointA.y, pointB.x + 2, pointB.y, withAlpha(glowCol, scaledAlpha(22, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y - 2, pointB.x, pointB.y - 2, withAlpha(glowCol, scaledAlpha(22, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y + 2, pointB.x, pointB.y + 2, withAlpha(glowCol, scaledAlpha(22, glowMultiplier)))
 
-            drawSoftLine(pointA.x - 1, pointA.y, pointB.x - 1, pointB.y, withAlpha(glowCol, 40))
-            drawSoftLine(pointA.x + 1, pointA.y, pointB.x + 1, pointB.y, withAlpha(glowCol, 40))
-            drawSoftLine(pointA.x, pointA.y - 1, pointB.x, pointB.y - 1, withAlpha(glowCol, 40))
-            drawSoftLine(pointA.x, pointA.y + 1, pointB.x, pointB.y + 1, withAlpha(glowCol, 40))
+            drawSoftLine(pointA.x - 1, pointA.y, pointB.x - 1, pointB.y, withAlpha(glowCol, scaledAlpha(40, glowMultiplier)))
+            drawSoftLine(pointA.x + 1, pointA.y, pointB.x + 1, pointB.y, withAlpha(glowCol, scaledAlpha(40, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y - 1, pointB.x, pointB.y - 1, withAlpha(glowCol, scaledAlpha(40, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y + 1, pointB.x, pointB.y + 1, withAlpha(glowCol, scaledAlpha(40, glowMultiplier)))
 
-            drawSoftLine(pointA.x, pointA.y, pointB.x, pointB.y, withAlpha(glowCol, 110))
-            drawSoftLine(pointA.x, pointA.y, pointB.x, pointB.y, withAlpha(coreCol, 86))
+            drawSoftLine(pointA.x, pointA.y, pointB.x, pointB.y, withAlpha(glowCol, scaledAlpha(110, glowMultiplier)))
+            drawSoftLine(pointA.x, pointA.y, pointB.x, pointB.y, withAlpha(coreCol, scaledAlpha(86, glowMultiplier)))
             drawSoftLine(pointA.x, pointA.y, pointB.x, pointB.y, coreCol)
         end
     end
@@ -2963,12 +2987,23 @@ local function drawHelmetShell()
     drawHelmetMask(bottomLeftShell)
     drawHelmetMask(bottomRightShell)
 
-    local visorLine = currentHUDProfile == "clone" and withAlpha(palette.text, 210) or withAlpha(palette.amber, 196)
-    local visorGlow = currentHUDProfile == "clone" and withAlpha(palette.holo, 92) or withAlpha(palette.holo, 72)
+    local lineStrength = 1
+    local visorLine
+    local visorGlow
 
-    drawGlowingPolyline(topTrim, visorLine, visorGlow)
-    drawGlowingPolyline(bottomLeftTrim, visorLine, visorGlow)
-    drawGlowingPolyline(bottomRightTrim, visorLine, visorGlow)
+    if currentHUDProfile == "clone" then
+        visorLine = withAlpha(palette.text, 210)
+        visorGlow = withAlpha(palette.holo, 92)
+    else
+        lineStrength = shieldLineStrength
+        visorLine = withAlpha(palette.blue, math.floor((shieldFlickerOn and 255 or 196) * lineStrength))
+        visorGlow = withAlpha(palette.blue, math.floor((shieldFlickerOn and 144 or 72) * lineStrength))
+    end
+
+    local glowMultiplier = shieldFlickerOn and 2 or 1
+    drawGlowingPolyline(topTrim, visorLine, visorGlow, lineStrength, glowMultiplier)
+    drawGlowingPolyline(bottomLeftTrim, visorLine, visorGlow, lineStrength, glowMultiplier)
+    drawGlowingPolyline(bottomRightTrim, visorLine, visorGlow, lineStrength, glowMultiplier)
 
 end
 
@@ -3041,6 +3076,33 @@ hook.Add("HUDPaint", "MandoHUD.DrawHelmetHUD", function()
     local hudProfile = getHUDProfile(ply)
     currentHUDProfile = hudProfile == "clone" and "clone" or "commando"
     palette = paletteSets[currentHUDProfile] or paletteSets.mando
+    local shieldLineStrength = 1
+    local shieldFlickerOn = false
+    if currentHUDProfile == "commando" then
+        local shieldArmor = math.max(ply:Armor(), 0)
+
+        if (shieldFlickerLastPlayer == ply and shieldFlickerLastArmor ~= nil and shieldArmor < shieldFlickerLastArmor) then
+            triggerShieldFlicker()
+        end
+
+        shieldFlickerLastPlayer = ply
+        shieldFlickerLastArmor = shieldArmor
+
+        local shieldRatio = math.Clamp(shieldArmor / 100, 0, 1)
+        shieldLineStrength = shieldRatio * 0.65
+
+        local flickerTimeLeft = shieldFlickerEnd - CurTime()
+        if (flickerTimeLeft > 0 and shieldRatio > 0) then
+            local flickerElapsed = shieldFlickerDuration - flickerTimeLeft
+            local flickerOn = math.floor(flickerElapsed / 0.06) % 2 == 0
+            shieldFlickerOn = flickerOn
+            shieldLineStrength = shieldRatio * (flickerOn and 1 or 0)
+        end
+    else
+        shieldFlickerLastPlayer = nil
+        shieldFlickerLastArmor = nil
+        shieldFlickerEnd = 0
+    end
     local isShuttingDown, shutdownProgress = getHelmetShutdownProgress(ply)
     local isStartingUp, startupProgress, startupHolding = getHelmetStartupProgress(ply)
     local isDamageGlitching, damageGlitchIntensity, damageDropFrame = getDamageGlitchState(ply)
@@ -3123,6 +3185,6 @@ hook.Add("HUDPaint", "MandoHUD.DrawHelmetHUD", function()
     end
 
     if not thirdPersonActive then
-        drawHelmetShell()
+        drawHelmetShell(shieldLineStrength, shieldFlickerOn)
     end
 end)

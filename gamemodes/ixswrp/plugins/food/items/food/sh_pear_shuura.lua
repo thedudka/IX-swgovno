@@ -11,6 +11,6 @@ ITEM.addSpeed = true
 ITEM.addStamup = true
 ITEM.SpeedLevel = 2
 ITEM.StamupLevel = 1
-ITEM.buffDuration = 200
+ITEM.buffDuration = 270
 ITEM.AddHealth = 5
 ITEM.rarity = 3

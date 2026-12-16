@@ -5,8 +5,8 @@ PLUGIN.author = ""
 PLUGIN.description = "Temporary player buffs with a HUD indicator."
 
 local buffPercentages = {
-	[1] = 15,
-	[2] = 25,
+	[1] = 20,
+	[2] = 30,
 	[3] = 50
 }
 

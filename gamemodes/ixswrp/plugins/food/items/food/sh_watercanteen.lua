@@ -11,7 +11,7 @@ ITEM.addSpeed = true
 ITEM.addStamup = true
 ITEM.SpeedLevel = 1
 ITEM.StamupLevel = 2
-ITEM.buffDuration = 50
+ITEM.buffDuration = 100
 ITEM.useSound = "npc/barnacle/barnacle_gulp1.wav"
 ITEM.category = "Еда"
 
